@@ -68,7 +68,7 @@
     return '' +
       '<div class="page-head">' +
         '<div><h2 class="page-title">角色 · ' + state.name + '</h2>' +
-          '<p class="page-sub">战士单职业 · 无技能 · 攻击 / 防御 / 血量，战力由三属性换算。</p></div>' +
+          '<p class="page-sub">战士单职业 · 无技能 · 武器攻击 / 衣服防御 / 头盔血量 / 项链幸运。</p></div>' +
         '<div class="chips">' +
           '<span class="chip">金币 ' + fmt(state.gold) + '</span>' +
           '<span class="chip">血瓶 ' + state.potions.small + ' / ' + state.potions.mid + ' / ' + state.potions.large + '</span>' +
@@ -89,7 +89,8 @@
             '<div><span>攻击</span><b>' + fmt(stats.atk) + '</b><small>' + base.atk + ' + ' + (stats.atk - base.atk) + '</small></div>' +
             '<div><span>防御</span><b>' + fmt(stats.def) + '</b><small>' + base.def + ' + ' + (stats.def - base.def) + '</small></div>' +
             '<div><span>血量上限</span><b>' + fmt(stats.hp) + '</b><small>' + base.hp + ' + ' + (stats.hp - base.hp) + '</small></div>' +
-            '<div><span>幸运</span><b>' + fmt(stats.luck || 0) + '</b><small>仅项链提供 · 按稀有度 1~5</small></div>' +
+            '<div><span>幸运</span><b>' + fmt(stats.luck || 0) + '</b><small>仅项链 · 每点抬攻击下限约 '
+              + C.FORMULA.luckPerPointPct().toFixed(2) + '%（满 ' + C.FORMULA.luckCap() + ' 刀刀上限）</small></div>' +
           '</div>' +
           '<div class="potion-quick"><span>快捷用药</span>' + quickPotions + '</div>' +
           '<p class="panel-foot">装备加成已计入三属性，换装后战力立即重算；血瓶不占背包格。</p>' +

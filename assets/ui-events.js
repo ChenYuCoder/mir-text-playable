@@ -9,8 +9,10 @@
     var btn = t.closest('button');
     if (btn && !btn.disabled) window.FX.click();
 
-    if (UI.namePrompt.isOpen()) {
-      if (t.closest('#nameConfirm')) UI.namePrompt.submit();
+    if (UI.authPrompt && UI.authPrompt.isOpen()) {
+      var tabBtn = t.closest('[data-auth-tab]');
+      if (tabBtn) { UI.authPrompt.setMode(tabBtn.dataset.authTab); return; }
+      if (t.closest('#authSubmit')) UI.authPrompt.submit();
       return;
     }
 
@@ -26,9 +28,16 @@
     if (t.closest('#soundBtn')) {
       window.FX.toggle();
       UI.updateSoundBtn();
+      if (UI.App.state && !UI.App.awaitName) {
+        if (!UI.App.state.prefs) UI.App.state.prefs = {};
+        UI.App.state.prefs.sound = window.FX.isEnabled() ? 'on' : 'off';
+        UI.save(true);
+      }
       return;
     }
 
+    if (t.closest('#rankBtn')) { UI.setPage('rank'); return; }
+    if (t.closest('#logoutBtn')) { A.logout(); return; }
     if (t.closest('#resetBtn')) { A.reset(); return; }
 
     if (t.closest('[data-close-modal]')) { A.closeModal(); return; }
@@ -38,6 +47,9 @@
 
     var goBtn = t.closest('[data-go]');
     if (goBtn) { UI.setPage(goBtn.dataset.go); return; }
+
+    var rankTab = t.closest('[data-rank-tab]');
+    if (rankTab) { if (UI.rankPage) UI.rankPage.switchTab(rankTab.dataset.rankTab); return; }
 
     var buyBtn = t.closest('[data-buy]');
     if (buyBtn) { A.buy(buyBtn.dataset.buy); return; }
@@ -51,6 +63,12 @@
     if (enhanceBtn) { A.enhance(enhanceBtn.dataset.enhance); return; }
 
     if (t.closest('[data-bulk-sell]')) { A.bulkSell(); return; }
+
+    var modeBtn = t.closest('[data-mode]');
+    if (modeBtn) { A.setMode(modeBtn.dataset.mode); return; }
+
+    var modeRefreshBtn = t.closest('[data-mode-refresh]');
+    if (modeRefreshBtn) { A.setModeAndRefresh(modeRefreshBtn.dataset.modeRefresh); return; }
 
     var travelBtn = t.closest('[data-travel]');
     if (travelBtn) { A.travel(travelBtn.dataset.travel); return; }
@@ -85,8 +103,8 @@
   });
 
   document.addEventListener('keydown', function (e) {
-    if (UI.namePrompt.isOpen()) {
-      if (e.key === 'Enter') UI.namePrompt.submit();
+    if (UI.authPrompt && UI.authPrompt.isOpen()) {
+      if (e.key === 'Enter') UI.authPrompt.submit();
       return;
     }
     if (e.key !== 'Escape') return;

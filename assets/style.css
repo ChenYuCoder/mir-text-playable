@@ -391,7 +391,9 @@ code{font-family:"SFMono-Regular",Consolas,"Courier New",monospace}
   background:rgba(0,0,0,.22);border:1px solid var(--line-soft);
   padding:8px 12px;cursor:pointer;text-align:left;transition:.16s;
 }
-.portal-cost{font-size:10.5px;color:var(--gold);white-space:nowrap}
+.portal-row b,.portal-row>small{grid-column:1}
+.portal-tiers{grid-column:2;display:flex;gap:3px;white-space:nowrap}
+.portal-cost{grid-column:3;font-size:10.5px;color:var(--gold);white-space:nowrap}
 .portal-row:hover{border-color:var(--line);background:rgba(212,175,106,.06);transform:translateY(-1px)}
 .portal-row:disabled,.portal-row.locked{cursor:not-allowed;opacity:.45;filter:grayscale(.35)}
 .portal-row.locked:hover{border-color:var(--line);background:transparent;transform:none}
@@ -1485,3 +1487,219 @@ body.theme-moyu .confirm-text{color:#374151}
 /* 怪物等级标签 */
 .mob-lv{font-size:10px;color:var(--muted);font-weight:400;letter-spacing:0;margin-left:2px}
 body.theme-moyu .mob-lv{color:#6b7280}
+
+/* ============================================================
+   非首页：应用式固定视口布局（整页无滚动条）
+   首页保留原有长页面可滚动；其余页面把视口锁定，内容区内部滚动但隐藏滚动条。
+   ============================================================ */
+html{height:100%}
+body.compact{
+  height:100vh;height:100dvh;
+  overflow:hidden;
+  display:flex;flex-direction:column;
+}
+body.compact .showbar{flex:none}
+body.compact .app-wrap{
+  flex:1;min-height:0;
+  display:flex;flex-direction:column;
+  padding-bottom:10px;
+}
+body.compact .game{
+  flex:1;min-height:0;
+  display:flex;flex-direction:column;
+}
+body.compact .statusbar,
+body.compact .gamenav,
+body.compact .gamefoot{flex:none}
+body.compact #view.page{
+  flex:1;min-height:0;
+  overflow-y:auto;overflow-x:hidden;
+  padding-top:16px;padding-bottom:16px;
+  scrollbar-width:none;-ms-overflow-style:none;
+  overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;
+}
+body.compact #view.page::-webkit-scrollbar{width:0;height:0;display:none}
+/* 战斗结算页：弹性铺满视口，整页零滚动；仅日志/掉落区内部滚动 */
+body.compact[data-page="battle"] #view.page{
+  display:flex;flex-direction:column;
+  padding-top:8px;padding-bottom:8px;
+}
+body.compact[data-page="battle"] .battle-page{
+  flex:1;min-height:0;display:flex;flex-direction:column;padding-top:0;
+}
+body.compact[data-page="battle"] .result-banner{padding:4px 0 8px;flex:none}
+body.compact[data-page="battle"] .result-title,
+body.compact[data-page="battle"] .result-title.retreat{font-size:30px;letter-spacing:12px;text-indent:12px}
+body.compact[data-page="battle"] .result-sub{font-size:11px}
+body.compact[data-page="battle"] .levelup-banner{margin:6px 0;padding:5px 10px;flex:none}
+body.compact[data-page="battle"] .stat-grid{margin:8px 0;gap:8px;flex:none}
+body.compact[data-page="battle"] .stat-card{padding:6px 10px}
+body.compact[data-page="battle"] .stat-card b{font-size:22px}
+body.compact[data-page="battle"] .potion-rack{margin-bottom:8px;padding:8px 12px 10px;flex:none}
+body.compact[data-page="battle"] .potion-rack .panel-head{margin-bottom:6px}
+body.compact[data-page="battle"] .rack-grid{gap:8px}
+body.compact[data-page="battle"] .rack-item{padding:5px 10px}
+body.compact[data-page="battle"] .drop-row{flex:1;min-height:0;gap:10px;margin-bottom:0}
+body.compact[data-page="battle"] .drop-panel,
+body.compact[data-page="battle"] .log-panel{min-height:0;padding:8px 12px 10px;display:flex;flex-direction:column}
+body.compact[data-page="battle"] .drop-panel .panel-head,
+body.compact[data-page="battle"] .log-panel .panel-head{margin-bottom:6px;flex:none}
+body.compact[data-page="battle"] .drop-grid{flex:1;min-height:0;overflow-y:auto;align-content:start}
+body.compact[data-page="battle"] .drop-card{padding:6px 8px}
+body.compact[data-page="battle"] .battle-log{flex:1;min-height:0;max-height:none;overflow-y:auto}
+body.compact[data-page="battle"] .battle-actions{margin-top:8px;flex:none}
+body.compact[data-page="battle"] .footnote{margin-top:6px;font-size:10px;line-height:1.4;flex:none}
+/* 摸鱼版滚动条同样隐藏 */
+body.theme-moyu.compact #view.page{scrollbar-width:none}
+body.theme-moyu.compact #view.page::-webkit-scrollbar{display:none}
+/* 矮屏兜底：内容依然可达，仅取消最小高度限制 */
+@media (max-height:560px){
+  body.compact #view.page{padding-top:8px;padding-bottom:8px}
+}
+
+/* ---------------- 进入难度选择与占比预览 ---------------- */
+.mode-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:2px 0 12px}
+.mode-bar-label{font-size:11.5px;color:var(--gold);letter-spacing:1px;white-space:nowrap}
+.mode-bar-tip{font-size:10.5px;color:var(--dim);line-height:1.4}
+.mode-switch{display:inline-flex;border:1px solid var(--line-soft);padding:2px;gap:2px}
+.mode-btn{
+  display:flex;flex-direction:column;align-items:flex-start;gap:1px;
+  background:transparent;border:0;color:var(--muted);
+  font-size:12px;padding:4px 12px;cursor:pointer;transition:.16s;line-height:1.3;
+}
+.mode-btn b{font-weight:600;letter-spacing:.5px}
+.mode-btn small{font-size:10px;color:var(--dim)}
+.mode-btn:hover{color:var(--text);background:rgba(212,175,106,.06)}
+.mode-btn.active{background:rgba(212,175,106,.16);color:var(--gold-bright)}
+.mode-btn.active small{color:var(--gold)}
+.tier-pill{font-size:10px;padding:1px 5px;border:1px solid var(--line-soft);white-space:nowrap}
+.tier-pill.q-white{color:var(--muted)}
+.tier-pill.q-blue{color:#6aa9e0;border-color:rgba(106,169,224,.35)}
+.tier-pill.q-red{color:#e0645c;border-color:rgba(224,100,92,.4)}
+body.theme-moyu .mode-switch{border-color:#d1d5db;background:#f3f4f6;border-radius:6px}
+body.theme-moyu .mode-btn{color:#6b7280;border-radius:4px}
+body.theme-moyu .mode-btn small{color:#9ca3af}
+body.theme-moyu .mode-btn:hover{background:#e5e7eb;color:#111827}
+body.theme-moyu .mode-btn.active{background:#fff;color:#111827;box-shadow:0 1px 2px rgba(16,24,40,.08)}
+body.theme-moyu .mode-btn.active small{color:#b45309}
+body.theme-moyu .tier-pill{border-color:#e5e7eb}
+body.theme-moyu .tier-pill.q-blue{color:#2563eb;border-color:#bfdbfe}
+body.theme-moyu .tier-pill.q-red{color:#dc2626;border-color:#fecaca}
+
+/* ---------------- 云端账号 / 加载 / 排行榜 ---------------- */
+.save-hint.offline{color:#e0645c!important}
+body.theme-moyu .save-hint.offline{color:#dc2626!important}
+
+/* 登录注册弹窗补充 */
+.auth-modal .name-sub{margin-bottom:12px}
+.auth-tabs{display:flex;gap:6px;margin-bottom:14px;border-bottom:1px solid var(--line-soft)}
+.auth-tab{
+  flex:1;background:transparent;border:0;border-bottom:2px solid transparent;
+  color:var(--muted);font-size:14px;letter-spacing:1px;padding:8px 0;cursor:pointer;transition:.16s;
+}
+.auth-tab:hover{color:var(--text)}
+.auth-tab.active{color:var(--gold-bright);border-bottom-color:var(--gold);font-weight:600}
+body.theme-moyu .auth-tabs{border-bottom-color:#e5e7eb}
+body.theme-moyu .auth-tab{color:#6b7280}
+body.theme-moyu .auth-tab.active{color:#b45309;border-bottom-color:#b45309}
+.auth-fields{display:flex;flex-direction:column;gap:10px}
+.auth-fields .name-input{margin:0}
+.auth-modal .btn[disabled]{opacity:.6;cursor:not-allowed}
+
+/* 云端加载遮罩 */
+.cloud-loading{position:fixed;inset:0;z-index:120;display:flex;align-items:center;justify-content:center;background:rgba(8,10,14,.88)}
+.cloud-loading[hidden]{display:none}
+.cloud-loading-box{text-align:center;color:var(--gold-soft,#cbb27a)}
+.cloud-loading-box .brand-mark{display:inline-flex;align-items:center;justify-content:center;width:56px;height:56px;border:1px solid var(--gold);font-size:30px;margin-bottom:16px;animation:cloudPulse 1.2s ease-in-out infinite}
+.cloud-loading-box p{font-size:14px;letter-spacing:2px}
+@keyframes cloudPulse{0%,100%{opacity:.5;transform:scale(.96)}50%{opacity:1;transform:scale(1.04)}}
+body.theme-moyu .cloud-loading{background:rgba(243,244,246,.94)}
+body.theme-moyu .cloud-loading-box{color:#b45309}
+body.theme-moyu .cloud-loading-box .brand-mark{border-color:#b45309}
+
+/* 排行榜 */
+.rank-wrap{max-width:820px;margin:0 auto}
+.rank-panel{padding:0;overflow:hidden}
+.rank-tabs{display:flex;border-bottom:1px solid var(--line-soft)}
+.rank-tab{
+  flex:1;background:transparent;border:0;border-bottom:2px solid transparent;
+  color:var(--muted);font-size:13px;padding:12px 6px;cursor:pointer;transition:.16s;letter-spacing:.5px;
+}
+.rank-tab:hover{color:var(--text);background:rgba(212,175,106,.04)}
+.rank-tab.active{color:var(--gold-bright);border-bottom-color:var(--gold);font-weight:600}
+body.theme-moyu .rank-tabs{border-bottom-color:#e5e7eb}
+body.theme-moyu .rank-tab{color:#6b7280}
+body.theme-moyu .rank-tab.active{color:#b45309;border-bottom-color:#b45309}
+.rank-list{padding:8px 14px 12px;max-height:56vh;overflow-y:auto;scrollbar-width:none}
+.rank-list::-webkit-scrollbar{display:none}
+.rank-loading{padding:40px 10px;text-align:center;color:var(--muted);font-size:13px}
+.rank-loading.err{color:#e0645c}
+.rank-row{
+  display:grid;grid-template-columns:42px 1fr auto;align-items:center;gap:10px;
+  padding:9px 12px;margin:5px 0;background:rgba(0,0,0,.18);border:1px solid var(--line-soft);
+}
+.rank-row.top1{background:linear-gradient(90deg,rgba(212,175,106,.18),rgba(0,0,0,.18));border-color:rgba(212,175,106,.5)}
+.rank-row.top2{background:linear-gradient(90deg,rgba(192,192,192,.12),rgba(0,0,0,.18))}
+.rank-row.top3{background:linear-gradient(90deg,rgba(205,127,50,.12),rgba(0,0,0,.18))}
+.rank-row.me{border-color:var(--gold);box-shadow:inset 0 0 0 1px rgba(212,175,106,.35)}
+.rank-no{font-size:15px;color:var(--gold-soft,#cbb27a);text-align:center;font-weight:600}
+.rank-row.top1 .rank-no{color:#ffd76a;font-size:18px}
+.rank-row.top2 .rank-no{color:#d6d6d6}
+.rank-row.top3 .rank-no{color:#e0a168}
+.rank-name{font-size:14px;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rank-name em{font-style:normal;font-size:10px;color:var(--gold-bright);border:1px solid var(--gold);padding:0 4px;margin-left:4px}
+.rank-value{font-size:14px;color:var(--gold-bright);font-weight:600}
+.rank-me-card{
+  display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+  margin-top:12px;padding:12px 14px;border:1px dashed var(--gold);
+  background:rgba(212,175,106,.06);font-size:13px;color:var(--muted);
+}
+.rank-me-card b{color:var(--gold-bright);font-size:16px}
+.rank-me-card small{margin-left:auto;color:var(--dim)}
+.rank-note{font-size:11px;color:var(--dim);padding:4px 14px 12px;margin:0;line-height:1.5}
+body.theme-moyu .rank-row{background:#f9fafb;border-color:#e5e7eb}
+body.theme-moyu .rank-row.top1{background:#fef3c7;border-color:#f59e0b}
+body.theme-moyu .rank-row.me{border-color:#b45309}
+body.theme-moyu .rank-name{color:#111827}
+body.theme-moyu .rank-value{color:#b45309}
+body.theme-moyu .rank-no{color:#b45309}
+body.theme-moyu .rank-me-card{border-color:#b45309;background:#fffbeb;color:#6b7280}
+body.theme-moyu .rank-me-card b{color:#b45309}
+
+/* ---------------- 地图页角色状态条 ---------------- */
+.hero-status{
+  display:grid;grid-template-columns:auto minmax(200px,1fr) auto;
+  align-items:center;gap:16px;
+  border:1px solid var(--line);background:rgba(0,0,0,.28);
+  padding:9px 14px;margin-bottom:12px;
+}
+.hero-status.low{border-color:rgba(255,90,90,.4);background:rgba(192,57,43,.09)}
+.hs-identity{display:flex;align-items:center;gap:10px;white-space:nowrap}
+.hs-name{font-family:var(--serif);font-size:16px;color:var(--text);letter-spacing:1px}
+.hs-power{font-size:11.5px;color:var(--muted)}
+.hs-power b{color:var(--gold-bright);font-size:15px;font-weight:600}
+.hs-warn{font-size:10.5px;color:#ff9b8a;border:1px solid rgba(255,90,90,.45);padding:1px 6px;letter-spacing:1px}
+.hs-bars{display:flex;flex-direction:column;gap:7px;min-width:0}
+.hs-bar-row{display:grid;grid-template-columns:30px 1fr auto;align-items:center;gap:9px}
+.hs-label{font-size:11px;color:var(--muted)}
+.hs-num{font-size:11px;color:var(--text);font-weight:500;white-space:nowrap;font-variant-numeric:tabular-nums}
+.hs-bar-row .expbar,
+.hs-bar-row .hpbar{height:7px}
+.hs-quick{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.hs-quick .btn{white-space:nowrap}
+.hero-status.low .hs-quick .btn[data-go]{color:#ffd0c8;border-color:rgba(255,90,90,.45)}
+body.compact[data-page="map"] .hero-status{padding:7px 12px;margin-bottom:10px;gap:12px}
+body.compact[data-page="map"] .hs-bars{gap:5px}
+body.theme-moyu .hero-status{background:#fff;border-color:#e5e7eb;border-radius:6px;box-shadow:0 1px 2px rgba(16,24,40,.05)}
+body.theme-moyu .hero-status.low{background:#fff5f5;border-color:#fecaca}
+body.theme-moyu .hs-name{color:#111827}
+body.theme-moyu .hs-power b{color:#b45309}
+body.theme-moyu .hs-warn{color:#b91c1c;border-color:#fca5a5}
+body.theme-moyu .hs-label{color:#6b7280}
+body.theme-moyu .hs-num{color:#111827}
+body.theme-moyu .hero-status.low .hs-quick .btn[data-go]{color:#b91c1c;border-color:#fca5a5}
+@media (max-width:900px){
+  .hero-status{grid-template-columns:1fr;gap:10px}
+  .hs-quick{justify-content:flex-start}
+}

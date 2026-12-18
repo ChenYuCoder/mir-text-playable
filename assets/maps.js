@@ -41,39 +41,49 @@
     };
   }
 
-  function createMonster(map, forcedTier) {
-    var tier = forcedTier || F.rollTier(map);
+  function normalizeMode(modeKey) {
+    return F.difficultyMode(modeKey).key;
+  }
+
+  function createMonster(map, forcedTier, modeKey) {
+    var tier = forcedTier || F.rollTier(map, modeKey);
     var factor = C.MONSTER.TIER_FACTOR[tier];
     var power = Math.round(map.base * U.rand(factor[0], factor[1]));
     return monsterFromPower(power, map, tier);
   }
 
-  function generateMonsters(map) {
+  function generateMonsters(map, modeKey) {
+    var mode = normalizeMode(modeKey);
     var list = [];
-    for (var i = 0; i < C.MONSTER.COUNT; i++) list.push(createMonster(map));
+    for (var i = 0; i < C.MONSTER.COUNT; i++) list.push(createMonster(map, null, mode));
     if (C.MONSTER.GUARANTEE_ELITE) {
       var hasElite = list.some(function (m) { return m.tier !== 'white'; });
-      if (!hasElite) list[0] = createMonster(map, 'blue');
+      if (!hasElite) list[0] = createMonster(map, 'blue', mode);
     }
     return list;
   }
 
-  function difficulty(monsterPower, selfPower) { return F.difficulty(monsterPower, selfPower); }
-
-  function minLevelOf(map) {
-    return map && map.minLevel ? map.minLevel : 1;
+  /* 地图 × 难度 → 刷新占比预览（百分比，取整用于展示） */
+  function tierWeightsOf(map, modeKey) {
+    return F.tierWeights(map, modeKey);
   }
 
-  function travelTo(player, mapId) {
+  function difficulty(monsterPower, selfPower) { return F.difficulty(monsterPower, selfPower); }
+
+  function recommendPowerOf(map) {
+    return map && map.base ? map.base : 0;
+  }
+
+  function travelTo(player, mapId, modeKey) {
     var map = mapById(mapId);
     if (!map) return { ok: false, reason: 'invalid' };
-    var need = minLevelOf(map);
-    if (player.level < need) return { ok: false, reason: 'level', required: need, map: map };
     if (player.gold < map.refresh) return { ok: false, reason: 'gold', cost: map.refresh };
     player.gold -= map.refresh;
     player.mapId = map.id;
-    player.monsters = generateMonsters(map);
-    return { ok: true, map: map, cost: map.refresh };
+    var mode = normalizeMode(modeKey || player.difficulty);
+    player.difficulty = mode;
+    player.monsters = generateMonsters(map, mode);
+    return { ok: true, map: map, cost: map.refresh, mode: mode };
   }
 
   function refreshMonsters(player) {
@@ -81,8 +91,10 @@
     if (!map) return { ok: false, reason: 'invalid' };
     if (player.gold < map.refresh) return { ok: false, reason: 'gold', cost: map.refresh };
     player.gold -= map.refresh;
-    player.monsters = generateMonsters(map);
-    return { ok: true, map: map, cost: map.refresh };
+    var mode = normalizeMode(player.difficulty);
+    player.difficulty = mode;
+    player.monsters = generateMonsters(map, mode);
+    return { ok: true, map: map, cost: map.refresh, mode: mode };
   }
 
   function findMonster(player, monsterId) {
@@ -118,8 +130,9 @@
     mapIndexById: mapIndexById,
     createMonster: createMonster,
     generateMonsters: generateMonsters,
+    tierWeightsOf: tierWeightsOf,
     difficulty: difficulty,
-    minLevelOf: minLevelOf,
+    recommendPowerOf: recommendPowerOf,
     travelTo: travelTo,
     refreshMonsters: refreshMonsters,
     findMonster: findMonster,

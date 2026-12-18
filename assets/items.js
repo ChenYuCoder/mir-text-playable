@@ -6,16 +6,34 @@
   var U = MIR.util;
   var F = C.FORMULA;
 
+  var QUALITY_ORDER = ['white', 'green', 'blue', 'purple', 'yellow'];
+
   function pickQuality(tierKey) { return F.rollQuality(tierKey); }
 
-  function createItem(monsterPower, tierKey, mapIndex) {
-    var qKey = pickQuality(tierKey);
+  /* 在指定品质下限之上随机抽一个品质（用于 boss 保底极品） */
+  function pickQualityAtLeast(tierKey, minQuality, random) {
+    var weights = C.DROP.QUALITY_WEIGHTS[tierKey] || {};
+    var minIdx = QUALITY_ORDER.indexOf(minQuality);
+    var pool = QUALITY_ORDER.filter(function (k, i) { return i >= minIdx && (weights[k] || 0) > 0; });
+    if (!pool.length) return minQuality;
+    var total = 0;
+    pool.forEach(function (k) { total += weights[k]; });
+    var r = (random || Math.random)() * total;
+    for (var i = 0; i < pool.length; i++) {
+      r -= weights[pool[i]];
+      if (r < 0) return pool[i];
+    }
+    return pool[pool.length - 1];
+  }
+
+  function createItem(monsterPower, tierKey, mapIndex, forcedQuality) {
+    var qKey = forcedQuality || pickQuality(tierKey);
     var q = C.QUALITY[qKey];
     var map = C.MAPS[mapIndex] || C.MAPS[0];
     var series = C.SERIES[map.setKey];
     var slotKey = U.pick(Object.keys(C.SLOTS));
     var budget = F.itemBudget(monsterPower, q.mult);
-    var base = F.itemBase(budget, slotKey, qKey);
+    var base = F.itemBase(budget, slotKey, qKey, map.setKey);
     return {
       id: U.uid('it'),
       name: series.slots[slotKey],
@@ -37,6 +55,16 @@
     var count = F.rollDropCount(tierKey);
     var items = [];
     for (var i = 0; i < count; i++) items.push(createItem(monsterPower, tierKey, mapIndex));
+    /* boss 保底：若整批没有达到保底品质的极品，把第 1 件重造为保底品质以上 */
+    var guarantee = C.DROP.GUARANTEE && C.DROP.GUARANTEE[tierKey];
+    if (guarantee && items.length) {
+      var minIdx = QUALITY_ORDER.indexOf(guarantee);
+      var hasHigh = items.some(function (it) { return QUALITY_ORDER.indexOf(it.quality) >= minIdx; });
+      if (!hasHigh) {
+        items[0] = createItem(monsterPower, tierKey, mapIndex,
+          pickQualityAtLeast(tierKey, guarantee));
+      }
+    }
     return items;
   }
 
@@ -136,6 +164,8 @@
     if (!C.SLOTS[raw.slot] || !C.QUALITY[qKey] || !C.SERIES[raw.series]) return null;
     var base = raw.base || {};
     var baseName = baseItemName(raw.series, raw.slot);
+    var isNeck = raw.slot === 'neck';
+    /* v7 起按部位分工：项链只有幸运，攻防血一律清洗；其余部位不带幸运 */
     return {
       id: typeof raw.id === 'string' ? raw.id : U.uid('it'),
       name: typeof raw.name === 'string' ? stripQualitySuffix(raw.name) : baseName,
@@ -147,10 +177,10 @@
       quality: qKey,
       qualityLabel: C.QUALITY[qKey].label,
       base: {
-        atk: U.clamp(U.toInt(base.atk, 0), 0, 99999),
-        def: U.clamp(U.toInt(base.def, 0), 0, 99999),
-        hp: U.clamp(U.toInt(base.hp, 0), 0, 99999),
-        luck: raw.slot === 'neck' ? C.ITEM.NECK_LUCK[qKey] : 0
+        atk: isNeck ? 0 : U.clamp(U.toInt(base.atk, 0), 0, 99999),
+        def: isNeck ? 0 : U.clamp(U.toInt(base.def, 0), 0, 99999),
+        hp: isNeck ? 0 : U.clamp(U.toInt(base.hp, 0), 0, 99999),
+        luck: isNeck ? F.neckLuck(raw.series, qKey) : 0
       },
       enhance: raw.slot === 'neck' ? 0 : U.clamp(U.toInt(raw.enhance, 0), 0, C.ENHANCE.CAP),
       value: U.clamp(U.toInt(raw.value, 1), 1, 999999),

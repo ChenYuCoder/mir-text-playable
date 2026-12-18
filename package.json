@@ -1,0 +1,10 @@
+{
+  "name": "mir-text-playable",
+  "version": "1.0.0",
+  "private": true,
+  "description": "传奇文字版 · Node + SQLite 后端（零外部依赖）",
+  "scripts": {
+    "start": "node --no-warnings server/server.js",
+    "dev": "node --no-warnings server/server.js"
+  }
+}

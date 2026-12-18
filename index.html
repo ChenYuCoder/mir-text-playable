@@ -3,8 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>传奇 · 文字版｜单机可玩原型</title>
-<link rel="stylesheet" href="assets/style.css?v=8">
+<script async src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script>
+<title>传奇 · 文字版｜云端存档 · 全服排行</title>
+<link rel="stylesheet" href="assets/style.css?v=11">
 </head>
 <body>
 
@@ -12,16 +13,18 @@
   <div class="showbar-inner">
     <div class="brand">
       <span class="brand-mark">传</span>
-      <span class="brand-text">传奇 · 文字版<small>单机可玩 · 进度自动保存</small></span>
+      <span class="brand-text">传奇 · 文字版<small>云端存档 · 全服排行</small></span>
     </div>
     <div class="showbar-actions">
-      <span class="save-hint" id="saveHint">本地存档就绪</span>
+      <span class="save-hint" id="saveHint" title="游戏数据实时保存在云端">云端存档就绪</span>
       <div class="theme-switch" id="themeSwitch" role="group" aria-label="外观版本">
         <button class="theme-btn active" data-theme="immersive">沉浸版</button>
         <button class="theme-btn" data-theme="moyu">摸鱼版</button>
       </div>
-      <button class="ghost-btn sound-btn" id="soundBtn" aria-pressed="true">音效：开</button>
-      <span class="ver-chip" id="verChip" title="存档版本">v6</span>
+      <button class="ghost-btn sound-btn" id="soundBtn" aria-pressed="true">声音：开</button>
+      <span class="ver-chip" id="verChip" title="存档版本">v7</span>
+      <button class="ghost-btn" id="rankBtn">排行榜</button>
+      <button class="ghost-btn" id="logoutBtn">退出登录</button>
       <button class="ghost-btn" id="resetBtn">重置进度</button>
     </div>
   </div>
@@ -35,9 +38,10 @@
       <button class="gnav" data-go="town">比奇城</button>
       <button class="gnav" data-go="map">怪物地图</button>
       <button class="gnav" data-go="player">角 色</button>
+      <button class="gnav" data-go="rank">排行榜</button>
     </nav>
     <div class="page" id="view"></div>
-    <footer class="gamefoot">玛法大陆 · 单机文字版 · 进度已自动保存到本机浏览器</footer>
+    <footer class="gamefoot">玛法大陆 · 文字版 · 游戏数据实时同步至云端</footer>
 
     <div class="modal-layer" id="modalLayer" hidden>
       <div class="modal" role="dialog" aria-modal="true" aria-label="装备详情">
@@ -77,41 +81,59 @@
   </div>
 </main>
 
-<div class="name-layer" id="nameLayer" hidden>
-  <div class="name-modal" role="dialog" aria-modal="true" aria-label="输入角色名">
+<div class="cloud-loading" id="cloudLoading" hidden>
+  <div class="cloud-loading-box">
+    <span class="brand-mark">传</span>
+    <p>正在连接玛法大陆…</p>
+  </div>
+</div>
+
+<div class="name-layer" id="authLayer" hidden>
+  <div class="name-modal auth-modal" role="dialog" aria-modal="true" aria-label="登录或注册">
     <p class="eyebrow">MIR · TEXT EDITION</p>
     <h2 class="name-title">踏入玛法大陆</h2>
-    <p class="name-sub">先取一个名字，再开始冒险。</p>
-    <p class="name-notice" id="nameNotice" hidden></p>
-    <input class="name-input" id="nameInput" maxlength="12" autocomplete="off" spellcheck="false" placeholder="输入角色名（1~12 个字符）">
-    <p class="name-error" id="nameError"></p>
-    <button class="btn primary lg" id="nameConfirm">进入游戏</button>
-    <p class="name-tip">名称会写入本地存档，可在顶部状态栏与角色页查看。</p>
+    <p class="name-sub">登录账号，进度云端同步，换设备也能继续冒险。</p>
+    <div class="auth-tabs" role="tablist">
+      <button class="auth-tab active" id="tabLogin" data-auth-tab="login">登录</button>
+      <button class="auth-tab" id="tabRegister" data-auth-tab="register">注册</button>
+    </div>
+    <p class="name-notice" id="authNotice" hidden></p>
+    <div class="auth-fields">
+      <input class="name-input" id="authAccount" maxlength="20" autocomplete="username" spellcheck="false" placeholder="账号（3~20 位字母/数字/下划线）">
+      <input class="name-input" id="authPassword" type="password" maxlength="64" autocomplete="current-password" placeholder="密码（6~64 位）">
+      <input class="name-input" id="authName" maxlength="12" autocomplete="off" spellcheck="false" placeholder="角色名（1~12 个字符，仅注册）" hidden>
+    </div>
+    <p class="name-error" id="authError"></p>
+    <button class="btn primary lg" id="authSubmit">登录</button>
+    <p class="name-tip" id="authTip">尚无账号？切换到「注册」创建角色。</p>
   </div>
 </div>
 
 <div class="toast" id="toast"></div>
+<!-- 云端 API 客户端（须在 state 之后、界面层之前） -->
+<script src="assets/api.js?v=12"></script>
 <!-- 数值与公式集中层 -->
-<script src="assets/config.js?v=8"></script>
-<script src="assets/util.js?v=8"></script>
-<script src="assets/stats.js?v=8"></script>
-<script src="assets/fx.js?v=8"></script>
+<script src="assets/config.js?v=13"></script>
+<script src="assets/util.js?v=11"></script>
+<script src="assets/stats.js?v=11"></script>
+<script src="assets/fx.js?v=11"></script>
 <!-- 玩法逻辑层 -->
-<script src="assets/items.js?v=8"></script>
-<script src="assets/maps.js?v=8"></script>
-<script src="assets/battle.js?v=8"></script>
-<script src="assets/shop.js?v=8"></script>
-<script src="assets/state.js?v=8"></script>
+<script src="assets/items.js?v=13"></script>
+<script src="assets/maps.js?v=11"></script>
+<script src="assets/battle.js?v=11"></script>
+<script src="assets/shop.js?v=11"></script>
+<script src="assets/state.js?v=11"></script>
 <!-- 界面层 -->
-<script src="assets/ui-core.js?v=8"></script>
-<script src="assets/ui-actions.js?v=8"></script>
-<script src="assets/ui-modal.js?v=8"></script>
-<script src="assets/ui-name.js?v=8"></script>
-<script src="assets/ui-home.js?v=8"></script>
-<script src="assets/ui-town.js?v=8"></script>
-<script src="assets/ui-map.js?v=8"></script>
-<script src="assets/ui-battle.js?v=8"></script>
-<script src="assets/ui-player.js?v=8"></script>
-<script src="assets/ui-events.js?v=8"></script>
+<script src="assets/ui-core.js?v=13"></script>
+<script src="assets/ui-actions.js?v=11"></script>
+<script src="assets/ui-modal.js?v=11"></script>
+<script src="assets/ui-name.js?v=11"></script>
+<script src="assets/ui-home.js?v=13"></script>
+<script src="assets/ui-town.js?v=11"></script>
+<script src="assets/ui-map.js?v=12"></script>
+<script src="assets/ui-battle.js?v=11"></script>
+<script src="assets/ui-player.js?v=13"></script>
+<script src="assets/ui-rank.js?v=11"></script>
+<script src="assets/ui-events.js?v=11"></script>
 </body>
 </html>

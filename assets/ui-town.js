@@ -62,17 +62,23 @@
       '</div>';
     }).join('');
 
+    var selMode = state.difficulty || C.DIFFICULTY_MODE.DEFAULT;
+    var modeBtns = C.DIFFICULTY_MODE.MODES.map(function (mode) {
+      return '<button class="mode-btn' + (mode.key === selMode ? ' active' : '') + '" data-mode="' + mode.key + '">' +
+        '<b>' + mode.label + '</b><small>' + mode.tag + '</small></button>';
+    }).join('');
+
     var portalRows = C.MAPS.map(function (m) {
       var diff = window.MIR.maps.difficulty(m.base, power);
       var current = m.id === state.mapId;
-      var need = window.MIR.maps.minLevelOf(m);
-      var locked = state.level < need;
-      return '<button class="portal-row' + (current ? ' current' : '') + (locked ? ' locked' : '') +
-          '" data-travel="' + m.id + '"' + (locked ? ' disabled aria-disabled="true"' : '') + '>' +
+      var recommend = window.MIR.maps.recommendPowerOf(m);
+      return '<button class="portal-row' + (current ? ' current' : '') +
+          '" data-travel="' + m.id + '">' +
         '<b>' + m.name + '</b>' +
-        '<small>' + m.setName + ' · 基准 ' + m.base + ' · ' + m.refLevel + '</small>' +
-        '<span class="portal-cost">' + (locked ? '需 Lv.' + need : '进入/刷新 ' + m.refresh + ' 金') + '</span>' +
-        '<em class="diff ' + diff.key + '">' + (locked ? '等级不足' : diff.label + (current ? ' · 当前' : '')) + '</em>' +
+        '<small>' + m.setName + ' · 推荐战力 ' + recommend + ' · 适合 ' + m.refLevel + '</small>' +
+        '<span class="portal-tiers">' + UI.tierPills(m, selMode) + '</span>' +
+        '<span class="portal-cost">进入/刷新 ' + m.refresh + ' 金</span>' +
+        '<em class="diff ' + diff.key + '">' + diff.label + (current ? ' · 当前' : '') + '</em>' +
       '</button>';
     }).join('');
 
@@ -110,7 +116,10 @@
         '</article>' +
         '<article class="panel portal">' +
           '<header class="panel-head"><h3>传送阵</h3><span>' + C.MAPS.length + ' 张野外地图 · '
-            + C.MAPS.length + ' 套装备 · 进入与刷新同价，低于推荐等级不可进入</span></header>' +
+            + C.MAPS.length + ' 套装备 · 无等级限制 · 进入与刷新同价</span></header>' +
+          '<div class="mode-bar"><span class="mode-bar-label">进入难度</span>' +
+            '<div class="mode-switch">' + modeBtns + '</div>' +
+            '<span class="mode-bar-tip">白/蓝/红为所选难度下的刷新占比；稀有怪战力、经验与掉落更高，越难越险也越肥</span></div>' +
           '<div class="portal-grid">' + portalRows + '</div>' +
         '</article>' +
       '</div>';

@@ -68,24 +68,47 @@
     toastTimer = setTimeout(function () { el.classList.remove('show'); }, C.UI.TOAST_MS);
   }
 
+  /* 云端存档：串行化保存，避免静默定时器并发堆积；失败可重试 */
+  var saveState = { inflight: false, pending: false, lastOk: 0, failCount: 0 };
+
+  function stampSaved() {
+    var d = new Date();
+    var hh = String(d.getHours()).padStart(2, '0');
+    var mm = String(d.getMinutes()).padStart(2, '0');
+    var ss = String(d.getSeconds()).padStart(2, '0');
+    var hint = UI.el.saveHint;
+    if (!hint) return;
+    hint.textContent = '云端已保存 ' + hh + ':' + mm + ':' + ss;
+    hint.classList.remove('offline');
+    hint.classList.add('flash');
+    setTimeout(function () { hint.classList.remove('flash'); }, C.UI.SAVE_FLASH_MS);
+  }
+
   function save(silent) {
-    if (App.awaitName) return;
-    try {
-      window.MIR.state.savePlayer(App.state);
-      if (silent) return;
-      var d = new Date();
-      var hh = String(d.getHours()).padStart(2, '0');
-      var mm = String(d.getMinutes()).padStart(2, '0');
-      var ss = String(d.getSeconds()).padStart(2, '0');
-      var hint = UI.el.saveHint;
-      if (hint) {
-        hint.textContent = '已保存 ' + hh + ':' + mm + ':' + ss;
-        hint.classList.add('flash');
-        setTimeout(function () { hint.classList.remove('flash'); }, C.UI.SAVE_FLASH_MS);
+    if (App.awaitName || !App.state || !window.MIR.api.isLoggedIn()) return;
+    if (saveState.inflight) { saveState.pending = true; return; }
+    saveState.inflight = true;
+    var snapshot = App.state; // 上报当时的状态快照，后续变更由 pending 再触发
+    window.MIR.api.save(snapshot).then(function () {
+      saveState.inflight = false;
+      saveState.lastOk = Date.now();
+      saveState.failCount = 0;
+      if (!silent) stampSaved();
+      if (saveState.pending) { saveState.pending = false; save(true); }
+    }).catch(function (err) {
+      saveState.inflight = false;
+      saveState.failCount += 1;
+      if (UI.el.saveHint) {
+        UI.el.saveHint.textContent = '云端连接失败，重试中';
+        UI.el.saveHint.classList.add('offline');
       }
-    } catch (err) {
-      if (UI.el.saveHint) UI.el.saveHint.textContent = '本地存档不可用';
-    }
+      if (err && err.status === 401) {
+        // 令牌失效：回落登录界面，提示重新登录
+        if (typeof UI.handleSessionLost === 'function') UI.handleSessionLost();
+      } else {
+        setTimeout(function () { save(true); }, Math.min(15000, 1000 * saveState.failCount));
+      }
+    });
   }
 
   function statText(stats) {
@@ -103,25 +126,46 @@
 
   /* 规则文案统一从配置生成，首页与角色页共用 */
   function powerFormulaText() {
-    return '攻击×' + C.POWER.ATK + ' + 防御×' + C.POWER.DEF + ' + 血量上限×' + C.POWER.HP;
+    return '攻击×' + C.POWER.ATK + ' + 防御×' + C.POWER.DEF + ' + 血量上限×' + C.POWER.HP
+      + ' + 幸运×' + (C.POWER.LUCK || 0);
   }
 
   function damageFormulaText() {
-    return '(攻击×(1+幸运/100)×' + Math.round(C.BATTLE.ROLL_MIN * 100) + '%~' + Math.round(C.BATTLE.ROLL_MAX * 100)
-      + '% − 有效防御×' + Math.round(C.BATTLE.ROLL_MIN * 100) + '%~' + Math.round(C.BATTLE.ROLL_MAX * 100)
-      + '%)，有效防御 = min(防御, 攻击×' + C.BATTLE.DEF_CAP_RATIO + ')，保底 ' + C.BATTLE.MIN_DAMAGE + ' 点';
+    return '攻击×[' + Math.round(C.BATTLE.ROLL_MIN * 100) + '%+幸运×' + C.FORMULA.luckPerPointPct().toFixed(2) + '%~' + Math.round(C.BATTLE.ROLL_MAX * 100)
+      + '%] − 有效防御×' + Math.round(C.BATTLE.ROLL_MIN * 100) + '%~' + Math.round(C.BATTLE.ROLL_MAX * 100)
+      + '%，有效防御 = min(防御, 攻击×' + C.BATTLE.DEF_CAP_RATIO + ')，保底 ' + C.BATTLE.MIN_DAMAGE + ' 点；幸运只抬攻击下限，不放大攻击';
   }
 
   function dropRuleText() {
     var d = C.DROP.COUNT;
     var white = Math.round((d.white.chance || 0) * 100);
     var blueExtra = Math.round((d.blue.extraChance || 0) * 100);
-    return '白 ' + white + '% 一件；蓝必掉' + (blueExtra ? ' + ' + blueExtra + '% 额外' : '')
-      + '；红必掉 ' + (d.red.base || 0) + ' 件';
+    var redExtra = Math.round((d.red.extraChance || 0) * 100);
+    var guaranteeShort = { white: '白', green: '绿', blue: '蓝', purple: '紫', yellow: '黄' };
+    var guaranteed = C.DROP.GUARANTEE && C.DROP.GUARANTEE.red;
+    var guaranteeLabel = guaranteed ? (guaranteeShort[guaranteed] || guaranteed) : '';
+    return '白 ' + white + '% 一件；蓝必掉 1' + (blueExtra ? ' + ' + blueExtra + '% 额外' : '')
+      + '；红（首领）必掉 ' + d.red.base + (redExtra ? ' + ' + redExtra + '% 额外' : '')
+      + ' 件' + (guaranteeLabel ? '，且保底 1 件 ' + guaranteeLabel + ' 以上' : '');
   }
 
   function seriesNames() {
     return C.MAPS.map(function (m) { return m.setName.replace('套', ''); });
+  }
+
+  /* 进入难度：标签与当前难度下某图的白/蓝/红占比（整数且和为 100） */
+  function modeLabel(modeKey) {
+    return C.FORMULA.difficultyMode(modeKey).label;
+  }
+
+  function tierPills(map, modeKey) {
+    var w = window.MIR.maps.tierWeightsOf(map, modeKey);
+    var white = Math.round(w.white);
+    var blue = Math.round(w.blue);
+    var red = 100 - white - blue;
+    return '<span class="tier-pill q-white">白 ' + white + '%</span>' +
+      '<span class="tier-pill q-blue">蓝 ' + blue + '%</span>' +
+      '<span class="tier-pill q-red">红 ' + red + '%</span>';
   }
 
   function statusHtml() {
@@ -150,6 +194,9 @@
   }
 
   function render() {
+    /* 非首页启用「应用式固定视口」布局：body 不滚动，页面区内部承载 */
+    document.body.dataset.page = App.page;
+    document.body.classList.toggle('compact', App.page !== 'home');
     UI.el.statusbar.innerHTML = statusHtml();
     UI.el.view.innerHTML = pageHtml();
     qsa('.gnav').forEach(function (b) {
@@ -180,6 +227,7 @@
     UI.el.layer.hidden = true;
     App.modalCtx = null;
     render();
+    if (next === 'rank' && UI.rankPage) UI.rankPage.load(false);
     if (opts.scroll !== false) window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
@@ -197,7 +245,14 @@
     qsa('.theme-btn').forEach(function (b) {
       b.classList.toggle('active', b.dataset.theme === theme);
     });
-    try { localStorage.setItem(C.STORAGE.THEME_KEY, theme); } catch (err) { /* ignore */ }
+    /* 登录态：偏好写入存档上云，本地不落任何游戏/偏好数据；未登录态：临时记忆外观 */
+    if (App.state && !App.awaitName) {
+      if (!App.state.prefs) App.state.prefs = {};
+      App.state.prefs.theme = theme;
+      if (opts.persist !== false) save(true);
+    } else {
+      try { localStorage.setItem(C.STORAGE.THEME_KEY, theme); } catch (err) { /* ignore */ }
+    }
     if (opts.url !== false) {
       var params = new URLSearchParams(location.search);
       if (theme === 'moyu') params.set('theme', 'moyu');
@@ -224,7 +279,7 @@
     if (lastTick) {
       var d = now - lastTick;
       if (d > 0 && d < 300000) {
-        if (!App.state.metrics) App.state.metrics = { playMs: 0, battles: 0, kills: 0, deaths: 0, drops: 0 };
+        if (!App.state.metrics) App.state.metrics = { playMs: 0, battles: 0, kills: 0, deaths: 0, drops: 0, bossKills: 0 };
         App.state.metrics.playMs += d;
       }
     }
@@ -239,6 +294,10 @@
       var el = qs('#homePlayTime');
       if (el) el.textContent = formatDuration(App.state.metrics.playMs);
     }, C.UI.PLAY_TICK_MS);
+    /* 榜单在排行榜页时每 30 秒静默刷新 */
+    setInterval(function () {
+      if (App.page === 'rank' && UI.rankPage) UI.rankPage.load(true);
+    }, 30000);
     window.addEventListener('beforeunload', function () {
       addPlayTime();
       save(true);
@@ -255,7 +314,7 @@
     var btn = UI.el.soundBtn;
     if (!btn) return;
     var on = window.FX.isEnabled();
-    btn.textContent = on ? '音效：开' : '音效：关';
+    btn.textContent = on ? '声音：开' : '声音：关';
     btn.classList.toggle('off', !on);
     btn.setAttribute('aria-pressed', on ? 'true' : 'false');
   }
@@ -266,51 +325,101 @@
       confirmLayer: qs('#confirmLayer'),
       confirmText: qs('#confirmText'),
       confirmOk: qs('[data-confirm-ok]'),
-      nameLayer: qs('#nameLayer'),
-      nameInput: qs('#nameInput'),
-      nameError: qs('#nameError'),
-      nameNotice: qs('#nameNotice'),
+      authLayer: qs('#authLayer'),
       view: qs('#view'),
       statusbar: qs('#statusbar'),
       toast: qs('#toast'),
       saveHint: qs('#saveHint'),
       verChip: qs('#verChip'),
-      soundBtn: qs('#soundBtn')
+      soundBtn: qs('#soundBtn'),
+      loading: qs('#cloudLoading')
     };
-
-    var res = window.MIR.state.loadResult();
-    App.state = res.player;
-    App.fresh = res.fresh;
-    App.versionReset = res.reset;
-    App.migrated = !!res.migrated;
-    App.awaitName = !!(res.fresh || res.reset);
 
     if (UI.el.verChip) {
       UI.el.verChip.textContent = 'v' + C.SAVE_VERSION;
-      UI.el.verChip.title = '存档版本 v' + C.SAVE_VERSION + '（v5 旧档可迁移，更早版本自动重置）';
+      UI.el.verChip.title = '云端存档 v' + C.SAVE_VERSION + ' · 游戏数据存于服务端，本地仅保留登录令牌';
     }
-    updateSoundBtn();
 
+    /* 未登录时的临时外观（登录后以云端 prefs 覆盖） */
     var params = new URLSearchParams(location.search);
     var savedTheme = null;
     try { savedTheme = localStorage.getItem(C.STORAGE.THEME_KEY); } catch (err) { /* ignore */ }
-    applyTheme(params.get('theme') || savedTheme || 'immersive', { url: false });
-    save();
-    render();
-    startPlayClock();
+    applyTheme(params.get('theme') || savedTheme || 'immersive', { url: false, persist: false });
 
-    if (res.fresh || res.reset) {
-      var notice = '';
-      if (res.reset) {
-        notice = '存档版本已升级到 v' + C.SAVE_VERSION
-          + (res.oldVersion ? '（旧档 v' + res.oldVersion + '）' : '')
-          + '，旧进度已重置，请重新取名。';
-      }
-      UI.namePrompt.open({ notice: notice });
-    } else if (res.migrated) {
-      toast('存档已迁移到 v' + C.SAVE_VERSION + '：等级上限取消，升级经验与怪物等级/经验按新规则重算，怪单已刷新');
-    }
+    bootstrap();
   }
+
+  /* 异步启动：有令牌→恢复云端存档；无令牌/失效→显示登录注册界面 */
+  function bootstrap() {
+    App.awaitName = true; // 登录完成前锁定存档与操作
+    var api = window.MIR.api;
+
+    function showAuth(notice) {
+      App.state = window.MIR.state.createPlayer();
+      App.awaitName = true;
+      if (UI.el.loading) UI.el.loading.hidden = true;
+      UI.render();
+      if (UI.authPrompt) UI.authPrompt.open({ notice: notice || '' });
+    }
+
+    function enterGame(account, player, welcomeMsg) {
+      App.state = player;
+      App.account = account;
+      App.awaitName = false;
+      App.page = 'home';
+      App.inField = false;
+      App.result = null;
+      if (UI.el.loading) UI.el.loading.hidden = true;
+      if (UI.el.authLayer) UI.el.authLayer.hidden = true;
+
+      /* 应用云端偏好 */
+      var prefs = player.prefs || {};
+      var theme = prefs.theme || 'immersive';
+      applyTheme(theme, { url: false, persist: false });
+      var soundOn = prefs.sound !== 'off';
+      if (window.FX) window.FX.setEnabled(soundOn);
+      updateSoundBtn();
+
+      render();
+      startPlayClock();
+      /* 本地只保留登录令牌：清掉旧档与临时外观偏好（偏好已随账号上云） */
+      if (window.MIR.state.hasLegacySave()) window.MIR.state.clearLegacySave();
+      try {
+        localStorage.removeItem(C.STORAGE.THEME_KEY);
+        localStorage.removeItem(C.STORAGE.SOUND_KEY);
+      } catch (err) { /* ignore */ }
+      save(true);
+      if (window.FX) window.FX.coin();
+      if (welcomeMsg) toast(welcomeMsg);
+    }
+
+    /* 登录/注册成功后由此进入游戏（ui-name.js 调用） */
+    UI.onAuthenticated = function (data, isRegister) {
+      enterGame(data.account, data.player, (isRegister ? '欢迎，' : '欢迎回来，') + data.name);
+    };
+
+    if (!api.isLoggedIn()) {
+      showAuth(window.MIR.state.hasLegacySave()
+        ? '检测到本机旧版单机存档。请用账号登录后开启云端存档（旧进度不会自动迁移）。' : '');
+      return;
+    }
+
+    if (UI.el.loading) UI.el.loading.hidden = false;
+    api.me().then(function (data) {
+      enterGame(data.account, data.player);
+    }).catch(function (err) {
+      api.setToken('');
+      showAuth(err && err.status === 401
+        ? '登录已失效，请重新登录。' : '云端连接失败，请检查网络后重试或登录。');
+    });
+  }
+
+  /* 令牌失效回调：由 api 401 触发 */
+  UI.handleSessionLost = function () {
+    window.MIR.api.setToken('');
+    App.awaitName = true;
+    if (UI.authPrompt) UI.authPrompt.open({ notice: '登录已失效，请重新登录。' });
+  };
 
   UI.qs = qs;
   UI.qsa = qsa;
@@ -325,6 +434,8 @@
   UI.damageFormulaText = damageFormulaText;
   UI.dropRuleText = dropRuleText;
   UI.seriesNames = seriesNames;
+  UI.modeLabel = modeLabel;
+  UI.tierPills = tierPills;
   UI.statusHtml = statusHtml;
   UI.render = render;
   UI.pageHtml = pageHtml;

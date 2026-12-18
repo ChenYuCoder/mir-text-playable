@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>传奇 · 文字版｜后台管理</title>
+<style>
+:root{
+  --bg:#0b0908; --panel:#151110; --panel-2:#1b1613;
+  --line:rgba(212,175,106,.28); --line-soft:rgba(212,175,106,.14);
+  --gold:#d4af6a; --gold-bright:#f0d08a; --text:#d8cdbc; --muted:#8b8172;
+  --red:#ff5a5a; --green:#52d67a;
+  --serif:"Noto Serif SC","Songti SC",STSong,"SimSun",serif;
+  --sans:"PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  font-family:var(--sans); color:var(--text); font-size:14px; line-height:1.65;
+  min-height:100vh; background:
+    radial-gradient(1100px 520px at 50% -8%, rgba(150,32,24,.20), transparent 62%),
+    radial-gradient(900px 500px at 8% 108%, rgba(212,175,106,.07), transparent 60%),
+    var(--bg);
+  -webkit-font-smoothing:antialiased;
+}
+button,input{font-family:inherit;color:inherit;font-size:inherit}
+h1,h2,h3{font-family:var(--serif);margin:0;font-weight:700;letter-spacing:.5px}
+a{color:var(--gold);text-decoration:none}
+[hidden]{display:none !important}
+
+.topbar{
+  position:sticky;top:0;z-index:20;
+  background:linear-gradient(180deg,rgba(15,12,11,.98),rgba(11,9,8,.94));
+  border-bottom:1px solid var(--line);backdrop-filter:blur(8px);
+}
+.topbar-inner{max-width:1200px;margin:0 auto;padding:11px 20px;display:flex;align-items:center;gap:14px}
+.brand{display:flex;align-items:center;gap:10px;flex:1;min-width:0}
+.brand-mark{
+  width:32px;height:32px;display:grid;place-items:center;flex:none;
+  font-family:var(--serif);font-size:18px;color:#1a120a;font-weight:700;
+  background:linear-gradient(145deg,var(--gold-bright),var(--gold));border-radius:4px;
+  box-shadow:0 0 14px rgba(212,175,106,.25);
+}
+.brand-text{font-family:var(--serif);font-size:16px;color:var(--gold-bright);letter-spacing:1px;white-space:nowrap}
+.brand-text small{display:block;font-family:var(--sans);font-size:10.5px;color:var(--muted);letter-spacing:.5px}
+.btn{
+  background:linear-gradient(180deg,#241b16,#1a1411);border:1px solid var(--line);
+  color:var(--text);padding:7px 14px;border-radius:4px;cursor:pointer;white-space:nowrap;
+  transition:.15s;
+}
+.btn:hover{border-color:var(--gold);color:var(--gold-bright)}
+.btn.primary{background:linear-gradient(180deg,#e0bd79,#c19a55);color:#1a120a;border-color:#e0bd79;font-weight:600}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.danger{border-color:rgba(255,90,90,.45);color:#ff9b8a}
+.btn.danger:hover{background:rgba(192,57,43,.18);border-color:var(--red)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+main{max-width:1200px;margin:0 auto;padding:26px 20px 60px}
+
+/* 登录 */
+.login-wrap{max-width:400px;margin:9vh auto 0}
+.login-card{
+  background:linear-gradient(180deg,var(--panel-2),var(--panel));
+  border:1px solid var(--line);border-radius:8px;padding:28px 26px 24px;
+  box-shadow:0 18px 50px rgba(0,0,0,.45);
+}
+.login-card h2{font-size:21px;color:var(--gold-bright);text-align:center}
+.login-sub{text-align:center;color:var(--muted);font-size:12px;margin:6px 0 22px}
+.field{margin-bottom:14px}
+.field label{display:block;font-size:12px;color:var(--muted);margin-bottom:6px;letter-spacing:.5px}
+.field input{
+  width:100%;padding:10px 12px;background:#0e0b0a;border:1px solid var(--line-soft);
+  border-radius:4px;outline:none;transition:.15s;
+}
+.field input:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(212,175,106,.08)}
+.login-card .btn.primary{width:100%;padding:11px;margin-top:6px;font-size:15px;letter-spacing:2px}
+.err{color:#ff9b8a;font-size:12.5px;min-height:20px;margin-top:10px;text-align:center}
+.login-foot{text-align:center;margin-top:18px;font-size:12px;color:var(--dim)}
+
+/* 摘要 */
+.head-row{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:16px;flex-wrap:wrap}
+.head-row h2{font-size:20px;color:var(--gold-bright)}
+.head-row p{color:var(--muted);font-size:12px;margin-top:3px}
+.summary{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:18px}
+.card{
+  background:linear-gradient(180deg,var(--panel-2),var(--panel));
+  border:1px solid var(--line-soft);border-radius:6px;padding:13px 14px;
+}
+.card span{display:block;font-size:11.5px;color:var(--muted);letter-spacing:.5px}
+.card b{display:block;font-family:var(--serif);font-size:22px;color:var(--gold-bright);margin-top:4px;line-height:1.3}
+.card small{font-size:11px;color:var(--dim)}
+
+/* 工具栏 */
+.toolbar{display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+.toolbar input{
+  flex:1;min-width:180px;max-width:320px;padding:8px 12px;background:#0e0b0a;
+  border:1px solid var(--line-soft);border-radius:4px;outline:none;
+}
+.toolbar input:focus{border-color:var(--gold)}
+.toolbar .count{margin-left:auto;font-size:12px;color:var(--muted)}
+
+/* 表格 */
+.table-wrap{border:1px solid var(--line);border-radius:6px;overflow:auto;background:rgba(21,17,16,.7)}
+table{width:100%;border-collapse:collapse;min-width:900px}
+thead th{
+  background:rgba(212,175,106,.07);color:var(--gold);font-size:12px;font-weight:600;
+  text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap;
+  letter-spacing:.5px;position:sticky;top:0;
+}
+thead th[data-sort]{cursor:pointer;user-select:none}
+thead th[data-sort]:hover{color:var(--gold-bright)}
+thead th .arrow{font-size:10px;opacity:.55;margin-left:3px}
+tbody td{padding:10px 12px;border-bottom:1px solid rgba(212,175,106,.09);white-space:nowrap;font-variant-numeric:tabular-nums}
+tbody tr:last-child td{border-bottom:0}
+tbody tr:hover{background:rgba(212,175,106,.045)}
+.acc{color:var(--muted);font-family:Consolas,monospace;font-size:12.5px}
+.nm{color:var(--text);font-weight:600}
+.num{color:var(--gold-bright)}
+.muted{color:var(--muted);font-size:12px}
+.empty{padding:46px 20px;text-align:center;color:var(--muted)}
+
+/* 弹层 / 提示 */
+.modal-layer{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.72);display:grid;place-items:center;padding:20px}
+.modal{
+  width:100%;max-width:400px;background:linear-gradient(180deg,var(--panel-2),var(--panel));
+  border:1px solid var(--line);border-radius:8px;padding:22px;box-shadow:0 20px 60px rgba(0,0,0,.6);
+}
+.modal h3{font-size:17px;color:var(--gold-bright);margin-bottom:8px}
+.modal p{font-size:13px;color:var(--muted);margin-bottom:6px}
+.modal .target{color:var(--text);background:rgba(212,175,106,.07);border:1px solid var(--line-soft);padding:8px 10px;border-radius:4px;margin:10px 0 16px;font-size:13px}
+.modal .warn{color:#ff9b8a;font-size:12.5px;margin-bottom:16px}
+.modal-actions{display:flex;gap:10px;justify-content:flex-end}
+.toast{
+  position:fixed;left:50%;bottom:28px;transform:translate(-50%,20px);z-index:80;
+  background:#241b16;border:1px solid var(--line);color:var(--gold-bright);
+  padding:10px 18px;border-radius:5px;box-shadow:0 10px 30px rgba(0,0,0,.5);
+  opacity:0;pointer-events:none;transition:.22s;font-size:13px;
+}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.toast.err{color:#ff9b8a;border-color:rgba(255,90,90,.45)}
+@media(max-width:900px){.summary{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:560px){.summary{grid-template-columns:1fr 1fr}.brand-text small{display:none}}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <span class="brand-mark">传</span>
+      <span class="brand-text">传奇 · 文字版<small>后台管理 · 数据总览</small></span>
+    </div>
+    <a class="btn" href="index.html">返回游戏</a>
+    <button class="btn" id="logoutBtn" hidden>退出管理</button>
+  </div>
+</header>
+
+<main>
+  <section class="login-wrap" id="loginView">
+    <div class="login-card">
+      <h2>管理后台登录</h2>
+      <p class="login-sub">仅限管理员 · 账号与密码由服务端校验</p>
+      <div class="field"><label for="accInput">管理员账号</label><input id="accInput" autocomplete="username" placeholder="请输入账号"></div>
+      <div class="field"><label for="pwdInput">管理员密码</label><input id="pwdInput" type="password" autocomplete="current-password" placeholder="请输入密码"></div>
+      <button class="btn primary" id="loginBtn">登 录</button>
+      <div class="err" id="loginErr"></div>
+      <div class="login-foot"><a href="index.html">← 返回游戏首页</a></div>
+    </div>
+  </section>
+
+  <section id="adminView" hidden>
+    <div class="head-row">
+      <div><h2>账户数据总览</h2><p id="syncHint">数据实时读取云端存档，战力由服务端统一口径计算</p></div>
+    </div>
+    <div class="summary">
+      <div class="card"><span>账户总数</span><b id="sTotal">—</b><small>已注册账号</small></div>
+      <div class="card"><span>7 日活跃</span><b id="sActive">—</b><small>近 7 天有存档</small></div>
+      <div class="card"><span>累计游玩</span><b id="sPlay">—</b><small>全部账号合计</small></div>
+      <div class="card"><span>首领击杀</span><b id="sBoss">—</b><small>全部账号合计</small></div>
+      <div class="card"><span>最高战力</span><b id="sPower">—</b><small>当前全服峰值</small></div>
+    </div>
+    <div class="toolbar">
+      <input id="searchInput" placeholder="搜索账号或角色名…">
+      <button class="btn" id="refreshBtn">刷新数据</button>
+      <span class="count" id="countText"></span>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr>
+          <th data-sort="account">账号<span class="arrow"></span></th>
+          <th data-sort="name">角色名称<span class="arrow"></span></th>
+          <th data-sort="level">等级<span class="arrow"></span></th>
+          <th data-sort="playMs">游玩时长<span class="arrow"></span></th>
+          <th data-sort="power">战力<span class="arrow"></span></th>
+          <th data-sort="bossKills">击杀 Boss<span class="arrow"></span></th>
+          <th data-sort="createdAt">注册时间<span class="arrow"></span></th>
+          <th data-sort="savedAt">最后存档<span class="arrow"></span></th>
+          <th>操作</th>
+        </tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+      <div class="empty" id="emptyHint" hidden>没有匹配的账户</div>
+    </div>
+  </section>
+</main>
+
+<div class="modal-layer" id="confirmLayer" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-label="删除确认">
+    <h3>删除用户数据</h3>
+    <p>即将永久删除以下账号及其全部游戏数据：</p>
+    <div class="target" id="confirmTarget"></div>
+    <p class="warn">该操作会同时清除云存档、登录会话与排行榜记录，且不可恢复。</p>
+    <div class="modal-actions">
+      <button class="btn" id="cancelDel">取消</button>
+      <button class="btn danger" id="confirmDel">确认删除</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  'use strict';
+  var TOKEN_KEY = 'mir_admin_token';
+  var token = '';
+  try { token = sessionStorage.getItem(TOKEN_KEY) || ''; } catch (e) { token = ''; }
+  var allRows = [], sortKey = 'createdAt', sortDir = -1, pendingId = null, toastTimer = null;
+
+  function $(id) { return document.getElementById(id); }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function dur(ms) {
+    var t = Math.floor((Number(ms) || 0) / 1000), h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), s = t % 60;
+    if (h > 0) return h + ' 小时 ' + m + ' 分';
+    if (m > 0) return m + ' 分 ' + s + ' 秒';
+    return s + ' 秒';
+  }
+  function dt(ts) {
+    if (!ts) return '—';
+    var d = new Date(Number(ts));
+    function p(n) { return n < 10 ? '0' + n : '' + n; }
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+  }
+  function num(n) { return (Number(n) || 0).toLocaleString('zh-CN'); }
+  function toast(msg, isErr) {
+    var el = $('toast');
+    el.textContent = msg;
+    el.className = 'toast show' + (isErr ? ' err' : '');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.className = 'toast'; }, 2600);
+  }
+
+  /* token 同时放 query 与自定义头，兼容会剥离 Authorization 的反向代理 */
+  function api(path, method, body) {
+    var url = path + (path.indexOf('?') >= 0 ? '&' : '?') + 'token=' + encodeURIComponent(token);
+    var opt = { method: method || 'GET', headers: { 'X-Admin-Token': token } };
+    if (body) { opt.headers['Content-Type'] = 'application/json'; opt.body = JSON.stringify(body); }
+    return fetch(url, opt).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (j) {
+        if (r.status === 401 && path !== '/api/admin/login') { toLogin('管理会话已失效，请重新登录'); throw new Error('会话已失效'); }
+        if (!r.ok) throw new Error(j.error || ('请求失败 HTTP ' + r.status));
+        return j;
+      });
+    });
+  }
+
+  function toLogin(msg) {
+    token = '';
+    try { sessionStorage.removeItem(TOKEN_KEY); } catch (e) { /* ignore */ }
+    $('adminView').hidden = true; $('loginView').hidden = false; $('logoutBtn').hidden = true;
+    $('loginErr').textContent = msg || '';
+    $('pwdInput').value = '';
+  }
+  function toAdmin() {
+    $('loginView').hidden = true; $('adminView').hidden = false; $('logoutBtn').hidden = false;
+    $('loginErr').textContent = '';
+  }
+
+  function doLogin() {
+    var acc = $('accInput').value.trim(), pwd = $('pwdInput').value;
+    if (!acc || !pwd) { $('loginErr').textContent = '请输入账号和密码'; return; }
+    $('loginBtn').disabled = true; $('loginErr').textContent = '';
+    api('/api/admin/login', 'POST', { account: acc, password: pwd }).then(function (j) {
+      token = j.token;
+      try { sessionStorage.setItem(TOKEN_KEY, token); } catch (e) { /* ignore */ }
+      toAdmin(); load();
+    }).catch(function (e) {
+      $('loginErr').textContent = e.message || '登录失败';
+    }).then(function () { $('loginBtn').disabled = false; });
+  }
+
+  function render() {
+    var q = $('searchInput').value.trim().toLowerCase();
+    var rows = allRows.filter(function (r) {
+      return !q || r.account.toLowerCase().indexOf(q) >= 0 || r.name.toLowerCase().indexOf(q) >= 0;
+    });
+    rows.sort(function (a, b) {
+      var x = a[sortKey], y = b[sortKey];
+      var c = typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y), 'zh');
+      return c * sortDir;
+    });
+    $('rows').innerHTML = rows.map(function (r) {
+      return '<tr>' +
+        '<td class="acc">' + esc(r.account) + '</td>' +
+        '<td class="nm">' + esc(r.name) + '</td>' +
+        '<td class="num">' + num(r.level) + '</td>' +
+        '<td>' + esc(dur(r.playMs)) + '</td>' +
+        '<td class="num">' + num(r.power) + '</td>' +
+        '<td class="num">' + num(r.bossKills) + '</td>' +
+        '<td class="muted">' + esc(dt(r.createdAt)) + '</td>' +
+        '<td class="muted">' + esc(dt(r.savedAt)) + '</td>' +
+        '<td><button class="btn danger" data-del="' + r.id + '">删除</button></td>' +
+      '</tr>';
+    }).join('');
+    $('emptyHint').hidden = rows.length > 0;
+    $('countText').textContent = '显示 ' + rows.length + ' / ' + allRows.length + ' 个账户';
+    document.querySelectorAll('th[data-sort]').forEach(function (th) {
+      th.querySelector('.arrow').textContent = th.getAttribute('data-sort') === sortKey ? (sortDir === 1 ? '▲' : '▼') : '';
+    });
+  }
+
+  function load() {
+    $('refreshBtn').disabled = true;
+    return api('/api/admin/users', 'GET').then(function (j) {
+      allRows = j.list || [];
+      var s = j.summary || {};
+      $('sTotal').textContent = num(s.total);
+      $('sActive').textContent = num(s.active7d);
+      $('sPlay').textContent = dur(s.totalPlayMs);
+      $('sBoss').textContent = num(s.totalBossKills);
+      $('sPower').textContent = num(s.maxPower);
+      $('syncHint').textContent = '数据实时读取云端存档 · 最后同步 ' + dt(j.serverTime);
+      render();
+    }).catch(function (e) { toast(e.message || '加载失败', true); })
+      .then(function () { $('refreshBtn').disabled = false; });
+  }
+
+  function askDelete(id) {
+    var r = allRows.find(function (x) { return x.id === id; });
+    if (!r) return;
+    pendingId = id;
+    $('confirmTarget').innerHTML = '账号：<b>' + esc(r.account) + '</b>　角色名：<b>' + esc(r.name) + '</b><br>等级 ' + r.level + ' · 战力 ' + num(r.power) + ' · 击杀 Boss ' + r.bossKills;
+    $('confirmLayer').hidden = false;
+  }
+  function doDelete() {
+    if (!pendingId) return;
+    var id = pendingId;
+    $('confirmDel').disabled = true;
+    api('/api/admin/delete', 'POST', { userId: id }).then(function (j) {
+      $('confirmLayer').hidden = true; pendingId = null;
+      toast('已删除 ' + (j.deleted ? j.deleted.account : '用户') + ' 的全部数据');
+      return load();
+    }).catch(function (e) { toast(e.message || '删除失败', true); })
+      .then(function () { $('confirmDel').disabled = false; });
+  }
+
+  /* 事件 */
+  $('loginBtn').addEventListener('click', doLogin);
+  ['accInput', 'pwdInput'].forEach(function (id) {
+    $(id).addEventListener('keydown', function (e) { if (e.key === 'Enter') doLogin(); });
+  });
+  $('refreshBtn').addEventListener('click', load);
+  $('searchInput').addEventListener('input', render);
+  document.querySelectorAll('th[data-sort]').forEach(function (th) {
+    th.addEventListener('click', function () {
+      var k = th.getAttribute('data-sort');
+      if (k === sortKey) sortDir = -sortDir; else { sortKey = k; sortDir = -1; }
+      render();
+    });
+  });
+  $('rows').addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('[data-del]') : null;
+    if (b) askDelete(Number(b.getAttribute('data-del')));
+  });
+  $('cancelDel').addEventListener('click', function () { $('confirmLayer').hidden = true; pendingId = null; });
+  $('confirmLayer').addEventListener('click', function (e) { if (e.target === this) { this.hidden = true; pendingId = null; } });
+  $('confirmDel').addEventListener('click', doDelete);
+  $('logoutBtn').addEventListener('click', function () {
+    api('/api/admin/logout', 'POST', {}).catch(function () { /* ignore */ })
+      .then(function () { toLogin('已退出管理登录'); });
+  });
+
+  if (token) { toAdmin(); load(); }
+  else { $('accInput').focus(); }
+})();
+</script>
+</body>
+</html>

@@ -91,12 +91,19 @@
     });
   }
 
+  function doSetMode(modeKey) {
+    var mode = window.MIR_CONFIG.FORMULA.difficultyMode(modeKey);
+    App.state.difficulty = mode.key;
+    UI.save();
+    UI.render();
+    UI.toast('进入难度：' + mode.label + '（下次进入/刷新怪单生效）');
+  }
+
   function doTravel(mapId) {
-    var res = window.MIR.maps.travelTo(App.state, mapId);
+    var res = window.MIR.maps.travelTo(App.state, mapId, App.state.difficulty);
     if (!res.ok) {
-      UI.toast(res.reason === 'level'
-        ? '等级不足，' + res.map.name + ' 需要 Lv.' + res.required
-        : res.reason === 'gold' ? '金币不足，进入该地图需要 ' + res.cost + ' 金币' : '无法前往该地图');
+      UI.toast(res.reason === 'gold'
+        ? '金币不足，进入该地图需要 ' + res.cost + ' 金币' : '无法前往该地图');
       return;
     }
     App.result = null;
@@ -105,7 +112,7 @@
     UI.save();
     UI.render();
     window.scrollTo({ top: 0, behavior: 'smooth' });
-    UI.toast('已抵达 ' + res.map.name + '（-' + res.cost + ' 金币）');
+    UI.toast('已抵达 ' + res.map.name + ' · ' + UI.modeLabel(res.mode) + '难度（-' + res.cost + ' 金币）');
   }
 
   function doRefresh() {
@@ -116,6 +123,24 @@
     }
     App.result = null;
     UI.afterChange('怪物已刷新（-' + res.cost + ' 金币）');
+  }
+
+  function doSetModeAndRefresh(modeKey) {
+    var mode = window.MIR_CONFIG.FORMULA.difficultyMode(modeKey);
+    if (App.state.difficulty === mode.key) {
+      UI.toast('当前已是' + mode.label + '难度');
+      return;
+    }
+    var prev = App.state.difficulty;
+    App.state.difficulty = mode.key;
+    var res = window.MIR.maps.refreshMonsters(App.state);
+    if (!res.ok) {
+      App.state.difficulty = prev; // 金币不足：怪单没换成新难度，难度也回滚，避免显示与怪单不一致
+      UI.toast('金币不足，按新难度刷新需要 ' + res.cost + ' 金币');
+      return;
+    }
+    App.result = null;
+    UI.afterChange('已切换为' + mode.label + '难度并按新概率刷新怪物（-' + res.cost + ' 金币）');
   }
 
   function doChallenge(monsterId) {
@@ -164,15 +189,23 @@
   }
 
   function resetGame() {
-    if (!window.confirm('确定重置进度？等级、装备、背包、金币与地图进度都会清空。')) return;
-    localStorage.removeItem(window.MIR_CONFIG.STORAGE.SAVE_KEY);
-    App.state = window.MIR.state.createPlayer();
+    if (!window.confirm('确定重置进度？等级、装备、背包、金币与地图进度都会清空，且无法找回。')) return;
+    var fresh = window.MIR.state.createPlayer();
+    fresh.name = App.state.name;
+    fresh.prefs = App.state.prefs || { theme: 'immersive', sound: 'on' };
+    App.state = fresh;
     App.result = null;
     App.inField = false;
     App.page = 'home';
-    UI.namePrompt.open({ notice: '进度已重置，请重新取一个名字开始。' });
-    UI.render();
+    UI.afterChange('进度已重置，角色回到 Lv.1');
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function logout() {
+    if (!window.confirm('确定退出登录？进度已保存在云端，下次登录可继续。')) return;
+    window.MIR.api.logout().finally(function () {
+      location.reload();
+    });
   }
 
   UI.actions = {
@@ -184,11 +217,14 @@
     rest: doRest,
     enhance: doEnhance,
     bulkSell: doBulkSell,
+    setMode: doSetMode,
+    setModeAndRefresh: doSetModeAndRefresh,
     travel: doTravel,
     refresh: doRefresh,
     challenge: doChallenge,
     equipDrop: equipDrop,
     modal: modalAction,
-    reset: resetGame
+    reset: resetGame,
+    logout: logout
   };
 })();

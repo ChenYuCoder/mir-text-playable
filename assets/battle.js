@@ -103,12 +103,14 @@
     }
 
     if (!player.metrics) {
-      player.metrics = { playMs: 0, battles: 0, kills: 0, deaths: 0, drops: 0 };
+      player.metrics = { playMs: 0, battles: 0, kills: 0, deaths: 0, drops: 0, bossKills: 0 };
     }
+    if (typeof player.metrics.bossKills !== 'number') player.metrics.bossKills = 0;
     player.metrics.battles += 1;
     if (sim.win) {
       player.metrics.kills += 1;
       player.metrics.drops += result.items.length;
+      if (monster.tier === 'red') player.metrics.bossKills += 1;
     } else if (!sim.retreat) {
       player.metrics.deaths += 1;
     }
