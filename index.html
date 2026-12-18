@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>传奇 · 文字版｜单机可玩原型</title>
+<link rel="stylesheet" href="assets/style.css?v=8">
+</head>
+<body>
+
+<header class="showbar">
+  <div class="showbar-inner">
+    <div class="brand">
+      <span class="brand-mark">传</span>
+      <span class="brand-text">传奇 · 文字版<small>单机可玩 · 进度自动保存</small></span>
+    </div>
+    <div class="showbar-actions">
+      <span class="save-hint" id="saveHint">本地存档就绪</span>
+      <div class="theme-switch" id="themeSwitch" role="group" aria-label="外观版本">
+        <button class="theme-btn active" data-theme="immersive">沉浸版</button>
+        <button class="theme-btn" data-theme="moyu">摸鱼版</button>
+      </div>
+      <button class="ghost-btn sound-btn" id="soundBtn" aria-pressed="true">音效：开</button>
+      <span class="ver-chip" id="verChip" title="存档版本">v6</span>
+      <button class="ghost-btn" id="resetBtn">重置进度</button>
+    </div>
+  </div>
+</header>
+
+<main class="app-wrap">
+  <div class="game">
+    <div class="statusbar" id="statusbar"></div>
+    <nav class="gamenav">
+      <button class="gnav active" data-go="home">首 页</button>
+      <button class="gnav" data-go="town">比奇城</button>
+      <button class="gnav" data-go="map">怪物地图</button>
+      <button class="gnav" data-go="player">角 色</button>
+    </nav>
+    <div class="page" id="view"></div>
+    <footer class="gamefoot">玛法大陆 · 单机文字版 · 进度已自动保存到本机浏览器</footer>
+
+    <div class="modal-layer" id="modalLayer" hidden>
+      <div class="modal" role="dialog" aria-modal="true" aria-label="装备详情">
+        <div class="modal-head">
+          <h3 id="mName">装备</h3>
+          <button class="modal-close" data-close-modal aria-label="关闭">×</button>
+        </div>
+        <p class="modal-sub" id="mSub"></p>
+        <div class="modal-body">
+          <div class="modal-stats" id="mStats"></div>
+          <div class="modal-power">战力贡献 <b id="mPower">+0</b></div>
+          <div class="modal-meta">
+            <span id="mEnhance">强化 +0</span>
+            <span>出售价 <b id="mPrice">0</b> 金币</span>
+          </div>
+          <p class="modal-note" id="mSellNote"></p>
+        </div>
+        <div class="modal-actions" id="mActions"></div>
+      </div>
+    </div>
+    <div class="modal-layer" id="confirmLayer" hidden>
+      <div class="modal confirm-modal" role="dialog" aria-modal="true" aria-label="确认出售">
+        <div class="modal-head">
+          <h3>一键出售</h3>
+          <button class="modal-close" data-confirm-cancel aria-label="取消">×</button>
+        </div>
+        <div class="modal-body">
+          <p class="confirm-text" id="confirmText"></p>
+          <p class="modal-note">只出售背包中弱于当前同部位装备的道具，已装备物品不会出售，出售后无法找回。</p>
+        </div>
+        <div class="modal-actions">
+          <button class="btn primary" data-confirm-ok>确认出售</button>
+          <button class="btn ghost" data-confirm-cancel>取消</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<div class="name-layer" id="nameLayer" hidden>
+  <div class="name-modal" role="dialog" aria-modal="true" aria-label="输入角色名">
+    <p class="eyebrow">MIR · TEXT EDITION</p>
+    <h2 class="name-title">踏入玛法大陆</h2>
+    <p class="name-sub">先取一个名字，再开始冒险。</p>
+    <p class="name-notice" id="nameNotice" hidden></p>
+    <input class="name-input" id="nameInput" maxlength="12" autocomplete="off" spellcheck="false" placeholder="输入角色名（1~12 个字符）">
+    <p class="name-error" id="nameError"></p>
+    <button class="btn primary lg" id="nameConfirm">进入游戏</button>
+    <p class="name-tip">名称会写入本地存档，可在顶部状态栏与角色页查看。</p>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<!-- 数值与公式集中层 -->
+<script src="assets/config.js?v=8"></script>
+<script src="assets/util.js?v=8"></script>
+<script src="assets/stats.js?v=8"></script>
+<script src="assets/fx.js?v=8"></script>
+<!-- 玩法逻辑层 -->
+<script src="assets/items.js?v=8"></script>
+<script src="assets/maps.js?v=8"></script>
+<script src="assets/battle.js?v=8"></script>
+<script src="assets/shop.js?v=8"></script>
+<script src="assets/state.js?v=8"></script>
+<!-- 界面层 -->
+<script src="assets/ui-core.js?v=8"></script>
+<script src="assets/ui-actions.js?v=8"></script>
+<script src="assets/ui-modal.js?v=8"></script>
+<script src="assets/ui-name.js?v=8"></script>
+<script src="assets/ui-home.js?v=8"></script>
+<script src="assets/ui-town.js?v=8"></script>
+<script src="assets/ui-map.js?v=8"></script>
+<script src="assets/ui-battle.js?v=8"></script>
+<script src="assets/ui-player.js?v=8"></script>
+<script src="assets/ui-events.js?v=8"></script>
+</body>
+</html>
